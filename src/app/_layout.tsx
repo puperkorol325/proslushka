@@ -3,7 +3,9 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import store from '@/store/store';
 import { YamapInstance } from 'react-native-yamap-plus';
+import { Provider } from 'react-redux';
 
 const YANDEX_MAP_API_KEY: string = process.env.EXPO_PUBLIC_YANDEX_MAP_KEY || "";
 
@@ -20,13 +22,15 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="login" />
-        <Stack.Screen name="signup" />
-        <Stack.Screen name="forgotPassword" />
-        <Stack.Screen name='/index' />
-      </Stack>
+      <Provider store={store}>
+        <AnimatedSplashOverlay />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="login" />
+          <Stack.Screen name="signup" />
+          <Stack.Screen name="forgotPassword" />
+          <Stack.Screen name='/index' />
+        </Stack>
+      </Provider>
     </ThemeProvider>
   );
 }

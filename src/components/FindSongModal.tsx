@@ -1,8 +1,9 @@
 import { HomeColors, LoginColors, Spacing } from '@/constants/theme';
-import getSongsByQuery from '@/services/deezer/searchTracks';
+import useFetchSongs from '@/hooks/useFetchSongs';
+import { useAppSelector } from '@/store/store';
 import { TrackItem } from '@/types/TrackItem';
 import { Image } from 'expo-image';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -24,28 +25,15 @@ type FindSongModalProps = {
 export default function FindSongModal({ visible, onClose, onSelect }: FindSongModalProps) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
-  const [songs, setSongs] = useState<TrackItem[] | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const debounceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    setIsLoading(true);
-    clearTimeout(debounceTimeout.current);
-    debounceTimeout.current = setTimeout(() => {
-      async function fetchSongs() {
-        setSongs(await getSongsByQuery(query));
-        setIsLoading(false);
-      } 
-
-      fetchSongs();
-    }, 1000);
-  }, [query]);
+  const currentSong = useAppSelector(state => state.currentSong);
 
   const handleSelect = (track: TrackItem) => {
     onSelect?.(track);
     setQuery('');
     onClose();
   };
+
+  const songsRequest = useFetchSongs(query, [query]);
 
   const handleClose = () => {
     setQuery('');
@@ -56,7 +44,7 @@ export default function FindSongModal({ visible, onClose, onSelect }: FindSongMo
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="fade"
       onRequestClose={handleClose}>
       <View style={styles.root}>
         <Pressable style={styles.backdrop} onPress={handleClose} accessibilityRole="button" />
@@ -97,13 +85,13 @@ export default function FindSongModal({ visible, onClose, onSelect }: FindSongMo
             contentContainerStyle={styles.listContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
-            {isLoading && (
+            {songsRequest.status && (
               <ActivityIndicator />
             )}
-            {songs?.length === 0 ? (
+            {songsRequest.songs?.length === 0 ? (
               <Text style={styles.emptyText}>Ничего не найдено</Text>
             ) : (
-              songs?.map((track) => (
+              songsRequest.songs?.map((track) => (
                 <Pressable
                   key={track.id}
                   onPress={() => handleSelect(track)}
@@ -143,8 +131,6 @@ const styles = StyleSheet.create({
     backgroundColor: HomeColors.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    borderColor: HomeColors.cardBorder,
-    borderWidth: 1,
     gap: Spacing.three,
   },
   header: {

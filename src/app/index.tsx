@@ -1,6 +1,9 @@
 import FindSongModal from '@/components/FindSongModal';
 import Map from '@/components/map';
 import { HomeColors, Spacing } from '@/constants/theme';
+import { setCurrentSong } from '@/store/currentSongSlice';
+import { useAppDispatch, useAppSelector } from '@/store/store';
+import { TrackItem } from '@/types/TrackItem';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
@@ -29,6 +32,9 @@ export default function HomeScreen() {
   const bottomSheetRef = useRef<BottomSheet>(null);
   const snapPoints = useMemo(() => ['10%', '25%'], []);
 
+  const currentSong = useAppSelector(state => state.currentSong.song);
+  const dispatch = useAppDispatch();
+  
   const onMapClick = (): void => {
     bottomSheetRef.current?.snapToPosition('25%');
   };
@@ -80,22 +86,34 @@ export default function HomeScreen() {
               <View style={styles.trackBlock}>
                 <View style={styles.coverWrapper}>
                   <Image
-                    source={require('@/assets/images/home/cover.png')}
+                    source={currentSong == null ? require('@/assets/images/home/cover.png') : (currentSong as TrackItem).coverURI}
                     style={styles.cover}
                     contentFit="cover"
                   />
                 </View>
-                <View style={styles.trackMeta}>
-                  <Text style={styles.trackTitle} numberOfLines={2}>
-                    YAYA TOURE
-                  </Text>
-                  <Text style={styles.trackArtists} numberOfLines={1}>
-                    glaive, kurtains
-                  </Text>
-                  <Text style={styles.trackAlbum} numberOfLines={1}>
-                    God Save the Three
-                  </Text>
-                </View>
+                {currentSong != null && (
+                  <View style={styles.trackMeta}>
+                    <Text style={styles.trackTitle} numberOfLines={2}>
+                      {(currentSong as TrackItem).title}
+                    </Text>
+                    <Text style={styles.trackArtists} numberOfLines={1}>
+                      {(currentSong as TrackItem).artist}
+                    </Text>
+                    {/* <Text style={styles.trackAlbum} numberOfLines={1}>
+
+                    </Text> */}
+                  </View>
+                )}
+                {currentSong == null && (
+                  <View style={styles.trackMeta}>
+                    <Text style={styles.trackTitle} numberOfLines={2}>
+                      Выберите песню
+                    </Text>
+                    <Text style={styles.trackArtists} numberOfLines={2}>
+                      Чтобы активировать режим "Слушаю сейчас"
+                    </Text>
+                  </View>
+                )}
               </View>
               <Pressable
                 onPress={() => setFindSongVisible(true)}
@@ -144,6 +162,7 @@ export default function HomeScreen() {
 
         <FindSongModal
           visible={findSongVisible}
+          onSelect={(song: TrackItem) => dispatch(setCurrentSong(song))}
           onClose={() => setFindSongVisible(false)}
         />
       </View>
